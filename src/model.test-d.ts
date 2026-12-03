@@ -259,42 +259,6 @@ describe("Criteria", () => {
 
 });
 
-describe("Operator", () => {
-
-	test("every constraint prefix is a member", () => {
-		expectTypeOf<"<">().toExtend<Operator>();
-		expectTypeOf<">=">().toExtend<Operator>();
-		expectTypeOf<"~">().toExtend<Operator>();
-		expectTypeOf<"?">().toExtend<Operator>();
-		expectTypeOf<"^">().toExtend<Operator>();
-		expectTypeOf<"@">().toExtend<Operator>();
-		expectTypeOf<"#">().toExtend<Operator>();
-	});
-
-	test("a plain identifier is not an Operator", () => {
-		expectTypeOf<"price">().not.toExtend<Operator>();
-	});
-
-});
-
-describe("Transform", () => {
-
-	test("an aggregate name is a member", () => {
-		expectTypeOf<"count">().toExtend<Transform>();
-		expectTypeOf<"avg">().toExtend<Transform>();
-	});
-
-	test("a scalar transform name is a member", () => {
-		expectTypeOf<"round">().toExtend<Transform>();
-		expectTypeOf<"year">().toExtend<Transform>();
-	});
-
-	test("an unknown name is not a Transform", () => {
-		expectTypeOf<"median">().not.toExtend<Transform>();
-	});
-
-});
-
 describe("Option / Options", () => {
 
 	test("Option admits null, a Literal, or a Reference", () => {
@@ -336,6 +300,42 @@ describe("Probe", () => {
 	test("the pipe is a Transform list and the path an Identifier list", () => {
 		expectTypeOf<Probe["pipe"]>().toEqualTypeOf<readonly Transform[]>();
 		expectTypeOf<Probe["path"]>().toEqualTypeOf<readonly Identifier[]>();
+	});
+
+});
+
+describe("Operator", () => {
+
+	test("every constraint prefix is a member", () => {
+		expectTypeOf<"<">().toExtend<Operator>();
+		expectTypeOf<">=">().toExtend<Operator>();
+		expectTypeOf<"~">().toExtend<Operator>();
+		expectTypeOf<"?">().toExtend<Operator>();
+		expectTypeOf<"^">().toExtend<Operator>();
+		expectTypeOf<"@">().toExtend<Operator>();
+		expectTypeOf<"#">().toExtend<Operator>();
+	});
+
+	test("a plain identifier is not an Operator", () => {
+		expectTypeOf<"price">().not.toExtend<Operator>();
+	});
+
+});
+
+describe("Transform", () => {
+
+	test("an aggregate name is a member", () => {
+		expectTypeOf<"count">().toExtend<Transform>();
+		expectTypeOf<"avg">().toExtend<Transform>();
+	});
+
+	test("a scalar transform name is a member", () => {
+		expectTypeOf<"round">().toExtend<Transform>();
+		expectTypeOf<"year">().toExtend<Transform>();
+	});
+
+	test("an unknown name is not a Transform", () => {
+		expectTypeOf<"median">().not.toExtend<Transform>();
 	});
 
 });

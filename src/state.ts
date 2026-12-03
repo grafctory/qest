@@ -275,14 +275,22 @@
  * @module
  */
 
-import { Identifier, isArray, isObject, type Optional } from "@grafctory/core";
-import { Tag } from "@grafctory/core/language";
-import { base as baseNamespace, getNamespaceIRI, internalize, IRI, isIRI, resolve } from "@grafctory/core/resource";
+import { type Identifier, isArray, isObject, type Optional } from "@grafctory/core";
+import { type Tag } from "@grafctory/core/language";
+import { base as baseNamespace, getNamespaceIRI, internalize, type IRI, isIRI, resolve } from "@grafctory/core/resource";
 import { immutable } from "@grafctory/core/values";
 import { type DecoderOpts, type EncoderOpts } from "./index.js";
 import { isResource } from "./state.core.js";
 
-export * from "./state.core.js";
+export {
+	isDictionary,
+	isLiteral,
+	isReference,
+	isResource,
+	isVacuous,
+	isValue,
+	isValues
+} from "./state.core.js";
 
 
 /**
@@ -395,7 +403,7 @@ export type Literal =
  * @see {@link https://www.w3.org/TR/json-ld11/#node-identifiers JSON-LD 1.1 - Node Identifiers}
  */
 export type Reference =
-	|IRI
+	| IRI
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -453,7 +461,7 @@ export function encodeResource(resource: Resource, {
 		if ( isArray(value) ) {
 
 			const elements = value
-				.map(value => normalize(value))
+				.map(normalize)
 				.filter(value => value !== undefined);
 
 			return elements.length > 0 ? elements : undefined;

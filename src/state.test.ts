@@ -16,7 +16,16 @@
 
 import { base, getNamespaceIRI } from "@grafctory/core/resource";
 import { describe, expect, it } from "vitest";
-import { isDictionary, isResource, isVacuous, isValue, isValues } from "./state.core.js";
+import {
+	isDictionary,
+	isLiteral,
+	isReference,
+	isResource,
+	isVacuous,
+	isValue,
+	isValues
+} from "./state.core.js";
+import * as State from "./state.js";
 import { decodeResource, encodeResource, type Resource } from "./state.js";
 
 
@@ -42,13 +51,43 @@ const baseResource: Resource = {
 };
 
 
+describe("public surface", () => {
+
+	it("should expose exactly the guards and codecs", async () => {
+		expect(Object.keys(State).sort()).toEqual([
+			"decodeResource",
+			"encodeResource",
+			"isDictionary",
+			"isLiteral",
+			"isReference",
+			"isResource",
+			"isVacuous",
+			"isValue",
+			"isValues"
+		]);
+	});
+
+	it("should re-export the core guards by identity", async () => {
+		expect(State.isResource).toBe(isResource);
+		expect(State.isValues).toBe(isValues);
+		expect(State.isValue).toBe(isValue);
+		expect(State.isDictionary).toBe(isDictionary);
+		expect(State.isLiteral).toBe(isLiteral);
+		expect(State.isReference).toBe(isReference);
+		expect(State.isVacuous).toBe(isVacuous);
+	});
+
+});
+
 describe("guards", () => {
 
 	describe.each<readonly [string, (value: unknown) => boolean]>([
 		["isResource", isResource],
 		["isValues", isValues],
 		["isValue", isValue],
-		["isDictionary", isDictionary]
+		["isDictionary", isDictionary],
+		["isLiteral", isLiteral],
+		["isReference", isReference]
 	])("%s shared rejections", (_name, guard) => {
 
 		it.each(sharedRejections)("should reject %s", (_label, value) => {
@@ -387,6 +426,52 @@ describe("guards", () => {
 
 		it("should reject language maps with non-finite number values", () => {
 			expect(isDictionary({ en: Number.NaN })).toBe(false);
+		});
+
+	});
+
+	describe("isLiteral", () => {
+
+		it.each<[string, unknown]>([
+			["boolean", true],
+			["integer", 42],
+			["decimal", -1.5],
+			["string", "Acme"],
+			["empty string", ""],
+			["IRI string", "https://example.com/products/42"]
+		])("should accept %s", async (_, value) => {
+			expect(isLiteral(value)).toBe(true);
+		});
+
+		it.each<[string, unknown]>([
+			["undefined", undefined],
+			["null", null],
+			["array", ["Acme"]],
+			["object", { en: "Acme" }]
+		])("should reject %s", async (_, value) => {
+			expect(isLiteral(value)).toBe(false);
+		});
+
+	});
+
+	describe("isReference", () => {
+
+		it("should accept absolute IRIs", async () => {
+			expect(isReference("https://example.com/products/42")).toBe(true);
+			expect(isReference("urn:isbn:0451450523")).toBe(true);
+		});
+
+		it.each<[string, unknown]>([
+			["root-relative IRI", "/products/42"],
+			["relative IRI", "products/42"],
+			["empty string", ""],
+			["plain text", "Acme"],
+			["number", 42],
+			["null", null],
+			["undefined", undefined],
+			["object", { id: "https://example.com/products/42" }]
+		])("should reject %s", async (_, value) => {
+			expect(isReference(value)).toBe(false);
 		});
 
 	});

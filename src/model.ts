@@ -450,18 +450,43 @@
  * @module
  */
 
-import { error, Identifier, isArray, isIdentifier, isObject, isString, key } from "@grafctory/core";
+import { error, type Identifier, isArray, isIdentifier, isObject, isString, key } from "@grafctory/core";
 import { decodeBase64, encodeBase64 } from "@grafctory/core/base64";
-import { TagRange } from "@grafctory/core/language";
+import { type TagRange } from "@grafctory/core/language";
 import { base as baseNamespace, getNamespaceIRI, internalize, isIRI, resolve } from "@grafctory/core/resource";
 import { immutable } from "@grafctory/core/values";
 import { type DecoderOpts, type EncoderOpts } from "./index.js";
-import { isAtomic, isCriteria, isProbe, isTemplate } from "./model.core.js";
-import { isBare } from "./model.form.js";
+import { isAtomic, isBare, isCriteria, isProbe, isTemplate } from "./model.core.js";
 import * as CriteriaParser from "./model.pegjs.js";
-import { Dictionary, type Literal, type Reference, Resource } from "./state.js";
+import { type Dictionary, type Literal, type Reference, type Resource } from "./state.js";
 
-export * from "./model.core.js";
+export {
+	getOrderDirection,
+	getOrderPrecedence,
+	isAggregate,
+	isAtomic,
+	isBinding,
+	isBranch,
+	isCell,
+	isCriteria,
+	isCriterion,
+	isExpression,
+	isLocale,
+	isOperator,
+	isOption,
+	isOptions,
+	isOrder,
+	isPlaceholder,
+	isProbe,
+	isProjection,
+	isQuery,
+	isSelector,
+	isSlot,
+	isTemplate,
+	isTransform,
+	isUnion,
+	Transforms
+} from "./model.core.js";
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -705,8 +730,7 @@ export type Union<T> = {
  * > to canonical integers; {@link isBranch} rejects them at runtime.
  */
 export type Branch =
-	`${number}`;
-
+	`${number}`
 
 
 /**
@@ -944,7 +968,7 @@ export type Criteria = {
  * ```
  */
 export type Binding =
-	`${Identifier}=${Expression}`;
+	`${Identifier}=${Expression}`
 
 /**
  * Computed expression.
@@ -976,7 +1000,7 @@ export type Binding =
  * ```
  */
 export type Expression =
-	`${Pipe}${Path}`;
+	`${Pipe}${Path}`
 
 /**
  * Transform pipe.
@@ -992,7 +1016,7 @@ export type Expression =
  * > This is a type alias for documentation purposes only; pipe syntax is validated at runtime by query processors.
  */
 export type Pipe =
-	string;
+	string
 
 /**
  * Property path.
@@ -1012,7 +1036,7 @@ export type Pipe =
  * > value yields `undefined`.
  */
 export type Path =
-	string;
+	string
 
 
 /**
@@ -1080,7 +1104,7 @@ export type Option =
 export type Order =
 	| "asc"
 	| "desc"
-	| number;
+	| number
 
 
 /**
@@ -1109,7 +1133,7 @@ export type Probe = {
 	 * For projections, the {@link Identifier} portion of a {@link Binding}: the name before `=`. For
 	 * constraints, the constraint {@link Operator} prefix.
 	 */
-	readonly target: Identifier | Operator;
+	readonly target: Identifier | Operator
 
 	/**
 	 * Transform pipeline.
@@ -1117,7 +1141,7 @@ export type Probe = {
 	 * Ordered list of {@link Transform} names applied to the path-resolved value, in application order
 	 * (right-to-left in source notation, left-to-right in this array).
 	 */
-	readonly pipe: readonly Transform[];
+	readonly pipe: readonly Transform[]
 
 	/**
 	 * Property path.
@@ -1125,7 +1149,7 @@ export type Probe = {
 	 * Ordered list of {@link Identifier} steps navigating to the target value within a resource. An empty path
 	 * denotes an aggregate over the root value.
 	 */
-	readonly path: readonly Identifier[];
+	readonly path: readonly Identifier[]
 
 }
 
@@ -1441,7 +1465,7 @@ export function decodeTemplate(encoded: string, {
 	);
 
 
-	function resolver(_key: string, value: unknown) {
+	function resolver(_key: string, value: unknown): unknown {
 		return isIRI(value, "internal")
 			? resolve(base, value)
 			: value;
@@ -1503,7 +1527,7 @@ export function encodeCriteria(criteria: Criteria, {
 		throw new TypeError(`expected hierarchical base IRI <${base}>`);
 	}
 
-	return encodeFormQuery(internalizeIRIs(base, criteria));
+	return encodeFormQuery(internalizeIRIs(criteria));
 
 
 	function encodeFormQuery(query: Criteria): string {
@@ -1520,7 +1544,7 @@ export function encodeCriteria(criteria: Criteria, {
 
 		return value === null ? [`${encodedKey}=null`]
 			: isArray(value) ? value.flatMap(v => encodeFormEntry(key, v))
-				: isObject(value) ? encodeFormDictionary(encodedKey, value as Record<string, unknown>)
+				: isObject(value) ? encodeFormDictionary(encodedKey, value)
 					: [`${encodedKey}=${encodeFormValue(value)}`];
 
 	}
@@ -1537,8 +1561,6 @@ export function encodeCriteria(criteria: Criteria, {
 	}
 
 	function encodeFormDictionary(encodedKey: string, dict: Record<string, unknown>): string[] {
-
-		// localised text map: flatten each tag as a single postfix @tag suffix
 
 		return Object.entries(dict).flatMap(([tag, value]) =>
 			isArray(value) ? value.map(v => `${encodedKey}=${encodeFormValue(v)}@${tag}`)
@@ -1567,7 +1589,7 @@ export function encodeCriteria(criteria: Criteria, {
 	}
 
 
-	function internalizeIRIs(base: string, q: Criteria): Criteria {
+	function internalizeIRIs(q: Criteria): Criteria {
 		return JSON.parse(JSON.stringify(q), (_key, value) =>
 			isIRI(value, "absolute") ? internalize(base, value) : value
 		);
@@ -1627,11 +1649,10 @@ export function decodeCriteria(encoded: string, {
 		throw new TypeError(`expected hierarchical base IRI <${base}>`);
 	}
 
-
 	return immutable(decode(), lenient ? (_v): _v is Criteria => true : isCriteria, "malformed query");
 
 
-	function decode() {
+	function decode(): unknown {
 		try {
 
 			if ( encoded === "" ) {
@@ -1640,10 +1661,9 @@ export function decodeCriteria(encoded: string, {
 
 			} else {
 
-				// form format (application/x-www-form-urlencoded) parsed via Peggy grammar
-				// decode keys separately while preserving encoded values for the parser's value handling
+				// values stay encoded until the grammar reads them, so an escaped & cannot split a pair
 
-				return resolveIRIs(base, CriteriaParser.parse(parseForm(encoded), { startRule: "Criteria" }));
+				return resolveIRIs(CriteriaParser.parse(parseForm(encoded), { startRule: "Criteria" }));
 
 			}
 
@@ -1656,24 +1676,21 @@ export function decodeCriteria(encoded: string, {
 
 	function parseForm(query: string): string {
 
-		return query.split("&").map(pair => {
+		return query.split("&").map(parsePair).join("&");
 
-			const eqIndex = pair.indexOf("=");
+	}
 
-			if ( eqIndex === -1 ) {
-				return decodeURIComponent(pair);
-			} else {
-				const key = pair.slice(0, eqIndex);
-				const value = pair.slice(eqIndex+1);
-				return decodeURIComponent(key)+"="+value;
-			}
+	function parsePair(pair: string): string {
 
-		}).join("&");
+		const eqIndex = pair.indexOf("=");
+
+		return eqIndex === -1 ? decodeURIComponent(pair)
+			: decodeURIComponent(pair.slice(0, eqIndex))+"="+pair.slice(eqIndex+1);
 
 	}
 
 
-	function resolveIRIs(base: string, parsed: Criteria): Criteria {
+	function resolveIRIs(parsed: Criteria): Criteria {
 		return JSON.parse(JSON.stringify(parsed), (_key, value) =>
 			isIRI(value, "internal") ? resolve(base, value) : value
 		);
@@ -1703,10 +1720,7 @@ export function encodeProbe(probe: Probe): string {
 
 	const { target, pipe, path } = probe;
 
-	const pipeString = pipe.map(p => `${p}:`).join("");
-	const pathString = path.join(".");
-
-	const expression = pipeString+pathString;
+	const expression = pipe.map(p => `${p}:`).join("")+path.join(".");
 
 	return isIdentifier(target)
 		? `${target}=${expression}`
@@ -1737,9 +1751,7 @@ export function decodeProbe(key: string): Probe {
 
 	try {
 
-		const probe = CriteriaParser.parse(key, { startRule: "Probe" });
-
-		return immutable(probe, isProbe, "malformed probe");
+		return immutable(CriteriaParser.parse(key, { startRule: "Probe" }), isProbe, "malformed probe");
 
 	} catch ( cause ) {
 		throw new Error(`malformed probe <${key}>`, { cause });

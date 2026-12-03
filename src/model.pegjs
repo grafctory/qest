@@ -21,7 +21,7 @@
  */
 
 {{
-  import { NumberPattern, TagPattern } from "./model.form.js";
+  import { NumberPattern, TagPattern } from "./model.core.js";
 }}
 
 {
@@ -53,36 +53,32 @@
   // keyed value marker for a string value carrying a single postfix @tag suffix
 
   class Keyed {
-    constructor(value, keys) {
+    constructor(value, key) {
       this.value = value;
-      this.keys = keys;
+      this.key = key;
     }
   }
 
   function parseValue(str) {
     const decoded = decodeValue(str);
 
-    // split on @ from the right, collecting trailing language tags
+    // split on @ from the right: every trailing part reading as a language tag is a suffix
 
     const parts = decoded.split("@");
-    const keys = [];
+    const end = parts.findLastIndex((part, index) => index === 0 || !TagPattern.test(part)) + 1;
 
-    while ( parts.length > 1 && TagPattern.test(parts[parts.length - 1]) ) {
-      keys.unshift(parts.pop());
+    const value = parseLiteral(parts.slice(0, end).join("@"));
+    const tags = parts.length - end;
+
+    if ( tags > 1 ) {
+      throw new Error(`unexpected stacked language tags <${decoded}>`);
     }
 
-    const literal = parts.join("@");
-    const value = parseLiteral(literal);
-
-    if ( keys.length > 1 ) {
-      throw new Error(`a value carries at most one language tag: ${decoded}`);
+    if ( tags === 1 && typeof value !== "string" ) {
+      throw new Error(`unexpected language tag on non-string value <${decoded}>`);
     }
 
-    if ( keys.length === 1 && typeof value !== "string" ) {
-      throw new Error(`only strings carry a language tag: ${decoded}`);
-    }
-
-    return keys.length > 0 ? new Keyed(value, keys) : value;
+    return tags > 0 ? new Keyed(value, parts[end]) : value;
   }
 
   function parseLiteral(decoded) {
@@ -97,7 +93,7 @@
   function literalValue(str) {
     const value = parseValue(str);
     if ( value === null || typeof value === "object" ) {
-      throw new Error(`a comparison value must be a literal: ${str}`);
+      throw new Error(`expected literal comparison value <${str}>`);
     }
     return value;
   }
@@ -105,34 +101,18 @@
   function stringValue(str) {
     const value = parseValue(str);
     if ( typeof value !== "string" ) {
-      throw new Error(`a search value must be a string: ${str}`);
+      throw new Error(`expected string search value <${str}>`);
     }
     return value;
   }
 
-  // reconstruct Keyed values into nested container objects;
-  // each @key suffix adds one wrapping layer, innermost key first;
-  // always produces multi-valued form at the innermost level: Options are inherently
-  // multi-valued, so scalar/array forms are indistinguishable in form encoding
+  // always multi-valued: Options are inherently so, and form encoding cannot tell a scalar from an array
 
   function mergeKeyed(values) {
-    return values.reduce((obj, { value, keys }) => {
-
-      // navigate to outermost container, creating missing levels
-
-      const target = keys.reduceRight((t, key, i) => {
-        return i === 0 ? t : (t[key] = t[key] ?? {}, t[key]);
-      }, obj);
-
-      // innermost key groups values into arrays
-
-      const [innerKey] = keys;
-
-      target[innerKey] = innerKey in target ? [...target[innerKey], value] : [value];
-
-      return obj;
-
-    }, {});
+    return values.reduce((obj, { value, key }) => ({
+      ...obj,
+      [key]: key in obj ? [...obj[key], value] : [value]
+    }), {});
   }
 
   function resolveKeyed(value) {
@@ -147,17 +127,17 @@
 
   function mergePairs(pairs) {
     const isOperator = ([key]) => /^[@#^~?!+<>]/.test(key);
-    const isMultiValue = ([key]) => /^[?!+]/.test(key);
+    const isMultiValue = key => /^[?!+]/.test(key);
 
     const operators = pairs
       .filter(isOperator)
       .reduce((merged, [key, value]) => {
-        if (key in merged && !isMultiValue([key])) {
-          throw new Error(`repeated single-valued constraint: ${key}`);
+        if (key in merged && !isMultiValue(key)) {
+          throw new Error(`duplicate single-valued constraint <${key}>`);
         }
         return {
           ...merged,
-          [key]: isMultiValue([key]) && key in merged
+          [key]: isMultiValue(key) && key in merged
             ? (Array.isArray(merged[key]) ? [...merged[key], value] : [merged[key], value])
             : value
         };

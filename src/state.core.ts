@@ -134,5 +134,5 @@ export function isReference(value: unknown): value is Reference {
 export function isVacuous(value: unknown): boolean {
 	return value === undefined
 		|| isArray(value, isVacuous)
-		|| isObject(value, entry => isVacuous(entry));
+		|| isObject(value, isVacuous);
 }

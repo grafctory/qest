@@ -18,8 +18,11 @@
  * Retrieval model validation.
  *
  * Accepts or rejects values against the retrieval model types declared in the `model` module, and supplies the
- * transform signatures and sort-order accessors a processor needs to act on a validated request. Everything declared
- * here is re-exported through `model`, which is the module consumers import.
+ * transform signatures and sort-order accessors a processor needs to act on a validated request. Consumers never
+ * import this module directly and reach its public members through the `model` module instead.
+ *
+ * It also tells the criteria form decoder and encoder which values read as strings. Any string the encoder writes
+ * without quotes then decodes back as the same string. This form value lexicon is internal and not part of the API.
  *
  * @module
  */
@@ -111,6 +114,33 @@ const Operators: Readonly<Record<Operator, (value: unknown) => boolean>> = {
 };
 
 
+/**
+ * Criteria form value texts the decoder reads as JSON literals or as the multi-valued wildcard, never as strings.
+ */
+const Keywords: ReadonlySet<string> = new Set([
+	"true", "false", "null", "*"
+]);
+
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * Matches a language tag.
+ *
+ * A criteria form value ending in `@` and a matching tag decodes as a one-entry dictionary keyed by that tag.
+ *
+ * @internal
+ */
+export const TagPattern = /^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/;
+
+/**
+ * Matches the criteria form value text the decoder reads as a JSON number.
+ *
+ * @internal
+ */
+export const NumberPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**
@@ -164,7 +194,6 @@ export function isTemplate(value: unknown): value is Template {
 	return !isAtomic(value) && isObject(value, (entry, field) =>
 		isIdentifier(field) && isQuery(entry, isSlot)
 	);
-
 
 }
 
@@ -293,7 +322,7 @@ export function isUnion(value: unknown): value is Union<Placeholder> {
  *
  * @returns True if `value` is a canonical non-negative integer string with no leading zeros; false otherwise
  */
-export function isBranch(value: unknown) : value is Branch {
+export function isBranch(value: unknown): value is Branch {
 	return isString(value) && BranchPattern.test(value);
 }
 
@@ -316,7 +345,6 @@ export function isQuery<T>(value: unknown, is: Guard<T>): value is Query<T> {
 
 	return isObject(value, (entry, key) => !isSelector(key) || isCriterion(entry, key))
 		&& is(Object.fromEntries(Object.entries(value).filter(([key]) => !isSelector(key))));
-
 
 }
 
@@ -539,6 +567,32 @@ export function getOrderPrecedence(order: Order): number {
  */
 export function getOrderDirection(order: Order): number {
 	return order === "asc" ? 1 : order === "desc" ? -1 : Math.sign(order);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * Checks whether a string decodes as itself when written as a criteria form value without quotes.
+ *
+ * The check follows the decoding grammar, so an accepted string written without quotes always decodes back as itself.
+ *
+ * @internal
+ *
+ * @param value The string to check
+ *
+ * @returns True if `value` may be written without quotes; false if it must be double-quoted to decode as itself
+ */
+export function isBare(value: string): boolean {
+
+	const suffix = /@([^@]*)$/.exec(value)?.[1];
+
+	return !(Keywords.has(value)
+		|| NumberPattern.test(value)
+		|| (value.startsWith("\"") && value.endsWith("\""))
+		|| (suffix !== undefined && TagPattern.test(suffix))
+	);
+
 }
 
 

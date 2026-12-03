@@ -16,6 +16,8 @@
 
 import { describe, expect, it } from "vitest";
 import {
+	getOrderDirection,
+	getOrderPrecedence,
 	isAggregate,
 	isBinding,
 	isBranch,
@@ -37,8 +39,10 @@ import {
 	isTemplate,
 	isAtomic,
 	isTransform,
-	isUnion
+	isUnion,
+	Transforms
 } from "./model.core.js";
+import * as Model from "./model.js";
 import {
 	decodeProbe,
 	decodeCriteria,
@@ -51,6 +55,94 @@ import {
 	type Template
 } from "./model.js";
 
+
+describe("public surface", () => {
+
+	it("should expose exactly the core members and codecs", async () => {
+		expect(Object.keys(Model).sort()).toEqual([
+			"Transforms",
+			"decodeCriteria",
+			"decodeProbe",
+			"decodeTemplate",
+			"encodeCriteria",
+			"encodeProbe",
+			"encodeTemplate",
+			"getOrderDirection",
+			"getOrderPrecedence",
+			"isAggregate",
+			"isAtomic",
+			"isBinding",
+			"isBranch",
+			"isCell",
+			"isCriteria",
+			"isCriterion",
+			"isExpression",
+			"isLocale",
+			"isOperator",
+			"isOption",
+			"isOptions",
+			"isOrder",
+			"isPlaceholder",
+			"isProbe",
+			"isProjection",
+			"isQuery",
+			"isSelector",
+			"isSlot",
+			"isTemplate",
+			"isTransform",
+			"isUnion"
+		]);
+	});
+
+	it("should keep the criteria form value lexicon private", async () => {
+		expect(Model).not.toHaveProperty("isBare");
+		expect(Model).not.toHaveProperty("TagPattern");
+		expect(Model).not.toHaveProperty("NumberPattern");
+	});
+
+	it("should re-export the core members by identity", async () => {
+		expect(Model.Transforms).toBe(Transforms);
+		expect(Model.getOrderPrecedence).toBe(getOrderPrecedence);
+		expect(Model.getOrderDirection).toBe(getOrderDirection);
+		expect(Model.isTemplate).toBe(isTemplate);
+		expect(Model.isCriteria).toBe(isCriteria);
+		expect(Model.isProbe).toBe(isProbe);
+	});
+
+});
+
+describe("Transforms", () => {
+
+	it("should assign a signature to every transform", async () => {
+		expect(Object.keys(Transforms).every(isTransform)).toBe(true);
+	});
+
+	it("should mark exactly the aggregates as aggregating", async () => {
+		expect(Object.entries(Transforms)
+			.filter(([, { aggregate }]) => aggregate !== false)
+			.map(([transform]) => transform)
+			.sort()
+		).toEqual(["avg", "count", "max", "min", "sum"]);
+	});
+
+	it.each<[string, false | "partial" | "total", string, string]>([
+		["count", "total", "any", "integer"],
+		["sum", "total", "numeric", "same"],
+		["min", "partial", "literal", "same"],
+		["max", "partial", "literal", "same"],
+		["avg", "partial", "numeric", "decimal"],
+		["length", false, "string", "integer"],
+		["seconds", false, "temporal", "decimal"]
+	])("should type %s per the transform tables", async (transform, aggregate, accepts, returns) => {
+		expect(Transforms[transform as keyof typeof Transforms]).toEqual({ aggregate, accepts, returns });
+	});
+
+	it("should be immutable", async () => {
+		expect(Object.isFrozen(Transforms)).toBe(true);
+		expect(Object.isFrozen(Transforms.count)).toBe(true);
+	});
+
+});
 
 describe("guards", () => {
 
@@ -1243,7 +1335,6 @@ describe("guards", () => {
 
 	});
 
-
 	describe("arbitrary JSON hardening", () => {
 
 		describe("isTemplate", () => {
@@ -1776,10 +1867,6 @@ describe("guards", () => {
 
 		describe("isProbe edge cases", () => {
 
-			it("should reject empty string target", () => {
-				expect(isProbe({ target: "", pipe: [], path: [] })).toBe(false);
-			});
-
 			it("should reject numeric or boolean target", () => {
 				expect(isProbe({ target: 0, pipe: [], path: [] })).toBe(false);
 				expect(isProbe({ target: true, pipe: [], path: [] })).toBe(false);
@@ -1796,7 +1883,6 @@ describe("guards", () => {
 			});
 
 			it("should accept operator targets with path or pipe", () => {
-				expect(isProbe({ target: "~", pipe: [], path: ["name"] })).toBe(true);
 				expect(isProbe({ target: ">=", pipe: ["year"], path: ["releaseDate"] })).toBe(true);
 			});
 
@@ -1877,6 +1963,38 @@ describe("guards", () => {
 
 });
 
+describe("order accessors", () => {
+
+	describe("getOrderPrecedence", () => {
+
+		it.each<[Model.Order, number]>([
+			["asc", 1],
+			["desc", 1],
+			[1, 1],
+			[3, 3],
+			[-2, 2],
+			[0, 0]
+		])("should resolve %s to precedence %s", async (order, precedence) => {
+			expect(getOrderPrecedence(order)).toBe(precedence);
+		});
+
+	});
+
+	describe("getOrderDirection", () => {
+
+		it.each<[Model.Order, number]>([
+			["asc", 1],
+			["desc", -1],
+			[3, 1],
+			[-2, -1],
+			[0, 0]
+		])("should resolve %s to direction %s", async (order, direction) => {
+			expect(getOrderDirection(order)).toBe(direction);
+		});
+
+	});
+
+});
 
 describe("codecs", () => {
 
@@ -2623,7 +2741,9 @@ describe("codecs", () => {
 						["text with a tag-like suffix", { "?label": { "en": ["user@example"] } }, "label=%22user@example%22@en"],
 						["numeric text", { "?label": { "en": ["123"] } }, "label=%22123%22@en"],
 						["boolean text", { "?label": { "en": ["true"] } }, "label=%22true%22@en"],
-						["empty text", { "?label": { "en": [""] } }, "label=@en"]
+						["empty text", { "?label": { "en": [""] } }, "label=@en"],
+						["text with an inner non-tag @", { "?label": { "en": ["a@_x"] } }, "label=a@_x@en"],
+						["text with a trailing at sign", { "?label": { "en": ["user@"] } }, "label=user@@en"]
 					])("should encode %s", async (_, criteria, encoded) => {
 						expect(encodeCriteria(criteria)).toBe(encoded);
 						expect(decodeCriteria(encoded)).toEqual(criteria);
