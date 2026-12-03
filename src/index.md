@@ -133,9 +133,11 @@ defines:
 | Validation failure (Sections 3, 4, and 5)        | `422 Unprocessable Content`       |
 | Outside the client's authorisation (Section 8.2) | `403 Forbidden` / `404 Not Found` |
 | Over-long encoded template (Section 5)           | `414 URI Too Long`                |
+| Query beyond retrieval limits (Section 5.7.6)    | `422 Unprocessable Content`       |
 
-A validation failure SHOULD carry a problem-details payload [RFC9457] including a machine-readable error trace, subject
-to the disclosure limits of Section 8.2.
+A rejection SHOULD carry a problem-details payload [RFC9457], subject to the disclosure limits of Section 8.2. For a
+validation failure, the payload includes a machine-readable error trace. For a query beyond the retrieval limits of
+Section 5.7.6, the payload names the exceeded limit, so the client can narrow the query and retry.
 
 A **retrieval request** is a standard HTTP GET whose query component carries a retrieval model, encoded as described in
 Section 5. The model is optional: a GET without one returns the server's default representation of the target
@@ -1331,7 +1333,11 @@ first while the rest of the listing keeps its order, keeping selected items visi
 | `"#": integer` | return at most N results |
 
 - Both values are non-negative integers; a negative or non-integer value is invalid and processors MUST reject it.
-- Zero ignores the constraint: `@: 0` applies no offset and `#: 0` imposes no limit.
+- Zero ignores the constraint: `@: 0` applies no offset and `#: 0` asks for no limit.
+- Servers MAY reject a query that exceeds their retrieval limits (Section 8.1), using the status code given in
+  Section 1.3. Servers SHOULD document those limits, as they document their maximum URL length (Section 5).
+- Servers MUST NOT enforce a limit by truncating the page they return. A client can therefore trust every page it
+  receives to be complete. An accepted `#: 0` query returns every result it selects.
 - To make pagination stable, processors MUST extend the client's `^` criteria with an implementation-defined
   deterministic tiebreaker so the result order is **total**, whatever the projection or grouping (Section 5.8.2.1) in
   effect; page boundaries are then stable across requests for the same query over unchanged data, while concurrent
@@ -1656,7 +1662,8 @@ This document has no IANA actions.
 ## 8.1. Query Complexity
 
 Servers SHOULD impose limits on retrieval model nesting and query paths depth, the number of expanded properties, and
-collection result sizes to prevent denial of service through excessively complex queries.
+collection result sizes to prevent denial of service through excessively complex queries. Section 5.7.6 states how a
+server rejects a query that exceeds these limits, rather than truncating the page it returns.
 
 Aggregate transforms (Section 5.8.2.1) can be particularly expensive on large collections; servers SHOULD support
 disabling them on a per-endpoint or per-role basis when the computational cost is unacceptable.

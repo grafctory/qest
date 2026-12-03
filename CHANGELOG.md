@@ -10,6 +10,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased](https://github.com/grafctory/qest/compare/v0.15.2...HEAD)
 
+### Changed
+
+- Specification lets servers reject a query beyond their retrieval limits with `422 Unprocessable Content` and a
+  payload naming the exceeded limit, and forbids truncating pages, so every page a client receives is complete
+
 ## [0.15.2](https://github.com/grafctory/qest/compare/v0.15.1...v0.15.2) - 2026-11-26
 
 ### Changed
