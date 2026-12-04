@@ -8,7 +8,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 > [!NOTE]
 > Published as `@grafctory/qest` from version 0.15.1; earlier versions were published as `@metreeca/qest`.
 
-## [Unreleased](https://github.com/grafctory/qest/compare/v0.15.2...HEAD)
+## [0.16.0](https://github.com/grafctory/qest/compare/v0.15.2...HEAD)
 
 ### Changed
 
