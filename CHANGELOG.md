@@ -16,6 +16,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   payload naming the exceeded limit, and forbids truncating pages, so every page a client receives is complete
 - Malformed criteria errors name the offending value in their cause with consistent wording, for example
   `expected literal comparison value <…>` or `duplicate single-valued constraint <…>`
+- **Breaking**: Upgrade `@grafctory/core` to `^0.15.0`; projects using Core alongside this package raise their own
+  `@grafctory/core` dependency to `^0.15.0` as well, so that both packages share a single copy of Core
 
 ## [0.15.2](https://github.com/grafctory/qest/compare/v0.15.1...v0.15.2) - 2026-11-26
 

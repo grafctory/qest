@@ -460,6 +460,7 @@ import { isAtomic, isBare, isCriteria, isProbe, isTemplate } from "./model.core.
 import * as CriteriaParser from "./model.pegjs.js";
 import { type Dictionary, type Literal, type Reference, type Resource } from "./state.js";
 
+
 export {
 	getOrderDirection,
 	getOrderPrecedence,
