@@ -277,10 +277,18 @@
 
 import { type Identifier, isArray, isObject, type Optional } from "@grafctory/core";
 import { type Tag } from "@grafctory/core/language";
-import { base as baseNamespace, getNamespaceIRI, internalize, type IRI, isIRI, resolve } from "@grafctory/core/resource";
+import {
+	base as baseNamespace,
+	getNamespaceIRI,
+	internalize,
+	type IRI,
+	isIRI,
+	resolve
+} from "@grafctory/core/resource";
 import { immutable } from "@grafctory/core/values";
 import { type DecoderOpts, type EncoderOpts } from "./index.js";
 import { isResource } from "./state.core.js";
+
 
 export {
 	isDictionary,
