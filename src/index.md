@@ -2,21 +2,21 @@
 title: "QEST: Queryable REST/JSON APIs"
 summary: A REST/JSON data model and a client-driven retrieval model for projection, filtering, and aggregation
 description: |
-  Defines a JSON data model and a client-driven retrieval protocol for REST/JSON APIs. A uniform JSON payload,
-  including localised text, carries resources through the standard create, read, update, and delete operations, while
-  a client-driven retrieval model adds property projection, collection filtering, sorting, pagination, and computed
-  projections, without requiring specialised client libraries or departing from standard HTTP caching semantics.
+  Defines a JSON data model and a client-driven retrieval protocol for REST/JSON APIs. A uniform JSON payload, including
+  localised text, carries resources through the standard create, read, update, and delete operations, and a patch of the
+  same shape carries partial updates. A client-driven retrieval model adds property projection, filtering, sorting,
+  pagination, and computed projections, with no specialised client libraries and within standard HTTP caching semantics.
 ---
 
 # Abstract
 
 This document specifies a data model and a client-driven retrieval protocol for REST/JSON APIs. The data model defines a
 JSON-LD-based resource representation that serves as the uniform payload across the standard create, read, update, and
-delete (CRUD) operations of HTTP. On top of this baseline, the protocol defines a JSON-based retrieval model that
-allows clients to specify which properties to retrieve from a resource, how deeply to expand linked resources, and, for
-collections, how to filter, sort, paginate, and aggregate results. The retrieval model is transmitted as a URL-encoded
-JSON object in the query string of a standard HTTP GET request, preserving compatibility with content delivery networks
-(CDNs) and browser caches.
+delete (CRUD) operations of HTTP. Partial updates carry a patch of the same shape, stating only the changed properties.
+On top of this baseline, the protocol defines a JSON-based retrieval model that allows clients to specify which
+properties to retrieve from a resource, how deeply to expand linked resources, and, for collections, how to filter,
+sort, paginate, and aggregate results. The retrieval model is transmitted as a URL-encoded JSON object in the query
+string of a standard HTTP GET request, staying compatible with content delivery networks (CDNs) and browser caches.
 
 The data model is grounded in JSON-LD 1.1 [W3C.REC-json-ld11] but constrains JSON-LD to a controlled subset that looks
 and feels like plain idiomatic JSON, requiring no specialised client libraries, preprocessors, or code generators.
@@ -72,7 +72,7 @@ This specification defines a **data model** and a **retrieval model** that toget
 remaining within standard REST/JSON conventions:
 
 - **Uniform payload**: a single JSON resource representation serves as the request and response body across create,
-  read, update, and delete operations
+  read, update, and delete operations, with partial updates carried as patches of the same shape
 - **Client-driven retrieval**: clients specify exactly which properties to retrieve and how deeply to expand linked
   resources
 - **Collection querying**: advanced filtering, sorting, pagination, computed projections, and aggregation, supporting
@@ -101,30 +101,35 @@ this subset normatively.
 ## 1.3. REST/JSON Operations
 
 Resources are exchanged as a uniform `application/json` payload over the standard REST verbs of HTTP [RFC9110]:
-creation (POST), retrieval (GET), update (PUT), and deletion (DELETE).
+creation (POST), retrieval (GET), update (PUT and PATCH [RFC5789]), and deletion (DELETE).
 
-The default media type is the generic `application/json`. This specification deliberately defines no media type, profile
-parameter, or structured suffix of its own, so standard JSON tooling, content negotiation, and HTTP caches apply
-unchanged.
+The default media type is the generic `application/json`. This specification deliberately defines no media type,
+profile parameter, or structured suffix of its own. Standard JSON tooling, content negotiation, and HTTP caches
+therefore apply to its payloads exactly as they apply to any other JSON document.
 
 In responses, servers MAY alternatively use the JSON-LD media type `application/ld+json` [W3C.REC-json-ld11], including
-an `@context` derived from the internal data model. Servers MUST reject JSON-LD request payloads: all processing is
-driven by the internal data model, not by client-supplied mappings.
+an `@context` derived from the internal data model. Servers MUST reject JSON-LD request payloads, since all processing
+is driven by the internal data model and never by mappings supplied by the client in an `@context`.
 
 | Method | Payload  | Description                    |
 |--------|----------|--------------------------------|
 | GET    | resource | Resource retrieval             |
 | POST   | resource | Resource creation              |
 | PUT    | resource | Complete resource state update |
+| PATCH  | patch    | Partial resource state update  |
 | DELETE | -        | Resource deletion              |
 
 Each verb targets a resource by its request URL, with POST targeting the owning collection. HTTP defines the operation
 semantics, status codes, and content negotiation; this specification adds only how payloads are interpreted (the data
 model, Section 4) and how responses are shaped (the client-driven retrieval model, Section 5). Processors MUST validate
-every resource payload they accept against the data model (Section 4).
+every resource payload they accept against the data model (Section 4). For a patch, the merged state it yields is
+validated in place of the patch itself (Section 4.4), so a PATCH never stores a state that a PUT would reject.
 
-Response status codes follow HTTP [RFC9110]. Servers SHOULD use the following codes for the conditions this document
-defines:
+A PATCH payload is a patch (Section 4.4), carried as `application/json` like every other payload. Servers supporting
+PATCH SHOULD advertise it with the `Accept-Patch: application/json` header field [RFC5789]. A PATCH targeting a resource
+that does not exist MUST NOT create it, and servers MUST answer it with `404 Not Found`, as only POST creates resources.
+
+Response status codes follow HTTP [RFC9110]. For the conditions this document defines, servers SHOULD use these codes:
 
 | Condition                                        | Status                            |
 |--------------------------------------------------|-----------------------------------|
@@ -583,6 +588,46 @@ plain string, or array of plain strings of corresponding cardinality, under lang
       "Resistant"
     ]
   }
+}
+```
+
+## 4.4. Patch
+
+A **patch** states a partial update to a stored resource state, as the payload of a PATCH request (Section 1.3). It
+changes the fields it states and keeps every other field unchanged, so a client never restates the whole resource.
+
+```cddl
+patch = { * identifier => null / values }
+```
+
+Processors MUST apply a patch to the stored state field by field:
+
+1. A field holding `null` MUST be deleted from the stored state.
+2. A field holding a value set MUST replace the stored value set whole.
+3. A field the patch does not state MUST be kept unchanged.
+
+Processors MUST NOT merge nested objects: a nested resource (Section 4.2) or a `text` map (Section 4.3) stated in a
+patch replaces the stored value whole. The merged state is then read as a complete resource state under Section 4.
+A field left holding an empty array or empty object is thus treated as omitted, and deleted like one set to `null`.
+
+Processors MUST check a patch against the grammar above and MUST reject a malformed one with `400 Bad Request`.
+They MUST NOT validate the patch itself against the data model, since a patch legitimately leaves out fields the model
+requires. They MUST instead validate the merged state against the data model, exactly as they would a PUT payload.
+A merged state failing validation MUST be rejected with `422 Unprocessable Content`, and the stored state MUST
+be left unchanged. A PATCH thus never stores a state that the same server would reject as a PUT payload.
+
+For top-level fields these rules coincide with JSON Merge Patch [RFC7396]. They depart from it for nested objects, which
+JSON Merge Patch merges recursively. Here, a nested resource or a `text` map is a single value of its field and is
+replaced as one. Because of this departure, patches are not carried as `application/merge-patch+json`.
+
+Applied to the resource state of Section 4.1, the following patch changes the price and deletes the tags and the stock
+flag. Every other field is kept unchanged, including the name, the category, and the vendor link:
+
+```json
+{
+  "price": 79.99,
+  "tags": [],
+  "inStock": null
 }
 ```
 
@@ -1704,6 +1749,7 @@ expected authority scope. Malformed or adversarial IRI values MUST be rejected.
   January 2008, DOI 10.17487/RFC5234.
 - **[RFC5646]** Phillips, A., Ed. and M. Davis, Ed., "Tags for Identifying Languages", BCP 47, RFC 5646, September 2009,
   DOI 10.17487/RFC5646.
+- **[RFC5789]** Dusseault, L. and J. Snell, "PATCH Method for HTTP", RFC 5789, March 2010, DOI 10.17487/RFC5789.
 - **[RFC8174]** Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words", BCP 14, RFC 8174, May 2017, DOI
   10.17487/RFC8174.
 - **[RFC8259]** Bray, T., Ed., "The JavaScript Object Notation (JSON) Data Interchange Format", STD 90, RFC 8259,
@@ -1729,6 +1775,7 @@ expected authority scope. Malformed or adversarial IRI values MUST be rejected.
 - **[ISO.9075.2011]** ISO/IEC, "Information technology - Database languages - SQL", 2011, ISO/IEC 9075:2011.
 - **[ISO639-3.und]** SIL International, "ISO 639-3: und (Undetermined)".
 - **[ISO639-3.zxx]** SIL International, "ISO 639-3: zxx (No linguistic content; Not applicable)".
+- **[RFC7396]** Hoffman, P. and J. Snell, "JSON Merge Patch", RFC 7396, October 2014, DOI 10.17487/RFC7396.
 - **[W3C.REC-sparql11-query]** Harris, S. and A. Seaborne, "SPARQL 1.1 Query Language", 21 March 2013, W3C
   Recommendation.
 

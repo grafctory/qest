@@ -10,6 +10,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.17.0](https://github.com/grafctory/qest/compare/v0.16.0...HEAD)
 
+### Added
+
+- `Patch` payload for HTTP PATCH, with the `isPatch` guard and the `encodePatch` and `decodePatch` codecs: a patch
+  replaces the properties it states, deletes those set to `null` and keeps the rest, following JSON Merge Patch
+- Specification defines partial updates over PATCH: nested resources and localised text are replaced whole, the
+  merged state is validated like a PUT payload, and a PATCH on a missing resource answers `404 Not Found`
+
 ## [0.16.0](https://github.com/grafctory/qest/compare/v0.15.2...v0.16.0) - 2026-12-04
 
 ### Changed

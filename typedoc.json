@@ -12,6 +12,7 @@
       "isIdentifier": "https://grafctory.github.io/core/functions/index.isIdentifier.html",
       "Identifier": "https://grafctory.github.io/core/types/index.Identifier.html",
       "Optional": "https://grafctory.github.io/core/types/index.Optional.html",
+      "Nullable": "https://grafctory.github.io/core/types/index.Nullable.html",
       "Guard": "https://grafctory.github.io/core/types/index.Guard.html",
       "IRI": "https://grafctory.github.io/core/types/resource.IRI.html",
       "base": "https://grafctory.github.io/core/variables/resource.base.html",

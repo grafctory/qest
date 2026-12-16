@@ -18,7 +18,7 @@
  * Type guards for resource state types.
  *
  * Runtime validators for the state types declared in the `state` module, plus a check for values carrying no content.
- * All are re-exported through the `state` module.
+ * The `state` module re-exports them all, and consumers import them from there.
  *
  * @module
  */
@@ -27,6 +27,7 @@ import {
 	type Identifier,
 	isArray,
 	isIdentifier,
+	isNullable,
 	isObject,
 	isOptional,
 	isScalar,
@@ -35,19 +36,34 @@ import {
 } from "@grafctory/core";
 import { isTag } from "@grafctory/core/language";
 import { isIRI } from "@grafctory/core/resource";
-import type { Dictionary, Literal, Reference, Resource, Value, Values } from "./state.js";
-
+import type { Dictionary, Literal, Patch, Reference, Resource, Value, Values } from "./state.js";
 
 /**
  * Checks if a value is a {@link Resource}.
  *
  * @param value The value to check
  *
- * @returns True if `value` is a plain object whose keys are all {@link Identifier | identifiers} and whose entries
- * are all valid {@link Values} sets; false otherwise
+ * @returns True if `value` is a plain object whose keys are all {@link Identifier | identifiers} and whose entries are
+ * all valid {@link Values} sets, `undefined` included as the marker of an omitted field; false otherwise
  */
 export function isResource(value: unknown): value is Resource {
 	return isObject(value, (v, k) => isIdentifier(k) && isValues(v));
+}
+
+
+/**
+ * Checks if a value is a {@link Patch}.
+ *
+ * Checks the structure of the patch alone. A patch that passes may still yield a merged state the data model rejects,
+ * and validating that state is left to the server holding the stored resource state.
+ *
+ * @param value The value to check
+ *
+ * @returns True if `value` is a plain object whose keys are all {@link Identifier | identifiers} and whose entries
+ * are all either `null`, marking a deletion, or valid {@link Values} sets, marking a replacement; false otherwise
+ */
+export function isPatch(value: unknown): value is Patch {
+	return isObject(value, (v, k) => isIdentifier(k) && isNullable(v, isValues));
 }
 
 
@@ -56,8 +72,8 @@ export function isResource(value: unknown): value is Resource {
  *
  * @param value The value to check
  *
- * @returns True if `value` is the absent marker `undefined`, a single {@link Value} scalar, a {@link Dictionary}, or
- * an array of {@link Value} elements; false otherwise
+ * @returns True if `value` is the absent marker `undefined`, a single {@link Value} scalar, a {@link Dictionary}, or an
+ * array of {@link Value} elements, mixed element types included; false otherwise
  */
 export function isValues(value: unknown): value is Values {
 	return isOptional(value, values => isUnion(values, [
@@ -88,8 +104,8 @@ export function isValue(value: unknown): value is Value {
  *
  * @param value The value to check
  *
- * @returns True if `value` is a plain object with language tag keys mapping uniformly to strings or uniformly to
- * string arrays; false otherwise
+ * @returns True if `value` is a plain object keyed by language tags whose values are either all strings or all arrays
+ * of strings, with the empty object and empty arrays both admitted; false otherwise
  */
 export function isDictionary(value: unknown): value is Dictionary {
 	return isObject(value, (v, k) => isTag(k) && isString(v))
@@ -124,12 +140,11 @@ export function isReference(value: unknown): value is Reference {
  * Checks if a value is vacuous.
  *
  * A vacuous value carries no content, whatever its nesting: `{}`, `[]`, `{ address: {} }` and `[{}]` all qualify. A
- * field holding a vacuous value is equivalent to an omitted field.
+ * field holding a vacuous value is equivalent to an omitted field, in a resource state and in a patched one alike.
  *
  * @param value The value to check
  *
- * @returns True if `value` is `undefined`, or an array or plain object whose elements or entries are all vacuous; false
- * otherwise
+ * @returns True if `value` is `undefined`, or an array or plain object holding only vacuous values; false otherwise
  */
 export function isVacuous(value: unknown): boolean {
 	return value === undefined

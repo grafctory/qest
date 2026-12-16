@@ -70,9 +70,12 @@ npm install @grafctory/qest
 | GET    | [Template][] | Client-driven resource retrieval |
 | POST   | [Resource][] | Resource creation                |
 | PUT    | [Resource][] | Complete resource state update   |
+| PATCH  | [Patch][]    | Partial resource state update    |
 | DELETE | none         | Resource deletion                |
 
 [Resource]: https://grafctory.github.io/qest/types/state.Resource.html
+
+[Patch]: https://grafctory.github.io/qest/types/state.Patch.html
 
 [Template]: https://grafctory.github.io/qest/types/model.Template.html
 
@@ -84,8 +87,7 @@ npm install @grafctory/qest
 
 ## Resources
 
-A [**Resource**][Resource] is a property map describing the state of a resource, with optional links to other
-resources:
+A [**Resource**][Resource] is a property map describing the state of a resource, with optional links to other resources:
 
 ```http request
 GET https://data.example.com/products/123
@@ -122,6 +124,24 @@ PUT https://data.example.com/products/123
     // inStock                     // not included → deleted
 });
 ```
+
+A [**Patch**][Patch] changes some properties and keeps the rest:
+
+```http request
+PATCH https://data.example.com/products/123
+```
+
+```js
+({
+    tags: ["gadget", "premium"],   // replaced
+    price: 79.99,                  // replaced
+    inStock: null,                 // deleted
+    // name                        // not included → kept
+});
+```
+
+Nested resources and localised text are replaced whole, never merged. A property set to an empty array or an empty
+object is deleted, just like one set to `null`. A patch on a missing resource never creates it.
 
 ## Client-Driven Retrieval
 
