@@ -17,6 +17,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Specification defines partial updates over PATCH: nested resources and localised text are replaced whole, the
   merged state is validated like a PUT payload, and a PATCH on a missing resource answers `404 Not Found`
 
+### Changed
+
+- **Breaking**: Upgrade `@grafctory/core` to `^0.16.0`; projects using Core alongside this package raise their own
+  `@grafctory/core` dependency to `^0.16.0` as well, so that both packages share a single copy of Core
+
 ## [0.16.0](https://github.com/grafctory/qest/compare/v0.15.2...v0.16.0) - 2026-12-04
 
 ### Changed
