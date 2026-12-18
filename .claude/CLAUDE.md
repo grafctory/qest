@@ -46,10 +46,10 @@ description: Development guidelines and conventions for the @grafctory/qest pack
 	- [Framing](https://www.w3.org/TR/json-ld11-framing/) - Document reshaping
 
 - Parsing:
-	- [Peggy](https://peggyjs.org/) - Parser generator for JavaScript
+	- [peggy](https://peggyjs.org/) - Parser generator for JavaScript, compiling the query grammars
+	  ([GitHub](https://github.com/peggyjs/peggy))
 	- [Peggy Documentation](https://peggyjs.org/documentation.html) - Grammar syntax and API
 	- [Parsing Expression Grammar (PEG)](https://en.wikipedia.org/wiki/Parsing_expression_grammar) - Formal grammar type
-	- [peggy npm](https://www.npmjs.com/package/peggy) - Package repository
 
 - Dependencies:
 - [@grafctory/core](https://github.com/grafctory/core) - Core utilities and shared types
