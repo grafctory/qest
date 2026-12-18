@@ -1,5 +1,20 @@
 {
   "tsconfig": "./tsconfig.build.json",
+  "hostedBaseUrl": "https://grafctory.github.io/qest/",
+  "includeVersion": true,
+  "excludeExternals": true,
+  "sortEntryPoints": false,
+  "sort": [
+    "source-order"
+  ],
+  "categorizeByGroup": true,
+  "groupOrder": [
+    "Variables",
+    "Interfaces",
+    "Type Aliases",
+    "*"
+  ],
+  "useFirstParagraphOfCommentAsSummary": true,
   "highlightLanguages": [
     "http"
   ],
@@ -8,41 +23,29 @@
     "cddl"
   ],
   "externalSymbolLinkMappings": {
-    "@grafctory/core": {
-      "isIdentifier": "https://grafctory.github.io/core/functions/index.isIdentifier.html",
-      "Identifier": "https://grafctory.github.io/core/types/index.Identifier.html",
-      "Optional": "https://grafctory.github.io/core/types/index.Optional.html",
-      "Nullable": "https://grafctory.github.io/core/types/index.Nullable.html",
-      "Guard": "https://grafctory.github.io/core/types/index.Guard.html",
-      "IRI": "https://grafctory.github.io/core/types/resource.IRI.html",
-      "base": "https://grafctory.github.io/core/variables/resource.base.html",
-      "internalize": "https://grafctory.github.io/core/functions/resource.internalize.html",
-      "resolve": "https://grafctory.github.io/core/functions/resource.resolve.html",
-      "Tag": "https://grafctory.github.io/core/types/language.Tag.html",
-      "TagRange": "https://grafctory.github.io/core/types/language.TagRange.html",
-      "immutable": "https://grafctory.github.io/core/functions/values.immutable.html"
-    },
     "global": {
       "Error": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error",
-      "TypeError": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypeError",
-      "SyntaxError": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SyntaxError"
+      "SyntaxError": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SyntaxError",
+      "TypeError": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypeError"
     },
     "typescript": {
       "encodeURIComponent": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent"
+    },
+    "@grafctory/core": {
+      "base": "https://grafctory.github.io/core/variables/resource.base.html",
+      "Guard": "https://grafctory.github.io/core/types/index.Guard.html",
+      "Identifier": "https://grafctory.github.io/core/types/index.Identifier.html",
+      "immutable": "https://grafctory.github.io/core/functions/values.immutable.html",
+      "internalize": "https://grafctory.github.io/core/functions/resource.internalize.html",
+      "IRI": "https://grafctory.github.io/core/types/resource.IRI.html",
+      "isIdentifier": "https://grafctory.github.io/core/functions/index.isIdentifier.html",
+      "Nullable": "https://grafctory.github.io/core/types/index.Nullable.html",
+      "Optional": "https://grafctory.github.io/core/types/index.Optional.html",
+      "resolve": "https://grafctory.github.io/core/functions/resource.resolve.html",
+      "Tag": "https://grafctory.github.io/core/types/language.Tag.html",
+      "TagRange": "https://grafctory.github.io/core/types/language.TagRange.html"
     }
   },
-  "includeVersion": true,
-  "sortEntryPoints": false,
-  "sort": [
-    "source-order"
-  ],
-  "groupOrder": [
-    "Variables",
-    "Interfaces",
-    "Type Aliases",
-    "*"
-  ],
-  "useFirstParagraphOfCommentAsSummary": true,
   "favicon": "https://www.metreeca.com/200.svg",
   "sourceLinkExternal": true,
   "markdownLinkExternal": true,

@@ -1,12 +1,12 @@
 /.idea/
 /.vscode/
 
-/dist/
-/docs/
-/node_modules/
+/**/dist/
+/**/docs/
+/**/node_modules/
+/**/*.tsbuildinfo
 
-*.js
-*.d.ts
+/src/*.pegjs.*
 
 @*
 ~*
